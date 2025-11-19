@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="vi">
+
+<head>
+    <meta charset="utf-8">
+    <title>PRO Vision Dashboard</title>
+    <link rel="stylesheet" href="/static/tailwind.min.css">
+    <script src="/static/chart.min.js"></script>
+</head>
+
+<body class="bg-slate-50">
+    <header class="bg-slate-800 text-white p-4 flex justify-between items-center">
+        <h1 class="text-xl font-semibold">PRO Vision Dashboard</h1>
+        <span id="fps" class="text-sky-300">FPS: 0</span>
+    </header>
+
+    <main class="grid grid-cols-3 gap-4 p-4">
+        <div class="col-span-2 bg-white rounded-xl shadow p-2">
+            <img id="stream" src="/video_feed" class="rounded-lg w-full">
+        </div>
+
+        <div class="bg-white rounded-xl shadow p-4 space-y-4">
+            <h2 class="font-bold text-lg text-slate-800">Thống kê thời gian thực</h2>
+            <p>Tổng phát hiện: <b id="total">0</b></p>
+            <p>Khuôn mặt: <b id="faces">0</b></p>
+            <p>Vật thể khác: <b id="objects">0</b></p>
+
+            <canvas id="chart" height="150"></canvas>
+        </div>
+    </main>
+
+    <footer class="text-center py-3 text-slate-500 text-sm">
+        Jetson Dual Vision • YOLOv8 + InsightFace • Real-time Dashboard
+    </footer>
+
+    <script>
+        const ctx = document.getElementById('chart');
+        const chart = new Chart(ctx, {
+            type: 'bar',
+            data: { labels: [], datasets: [{ label: 'Đếm', data: [], backgroundColor: '#2563eb' }] },
+            options: { scales: { y: { beginAtZero: true } } }
+        });
+
+        async function updateStats() {
+            const res = await fetch('/api/stats');
+            const js = await res.json();
+            if (!js) return;
+            document.getElementById('total').textContent = js.total || 0;
+            document.getElementById('faces').textContent = js.faces || 0;
+            document.getElementById('objects').textContent = js.objects || 0;
+            document.getElementById('fps').textContent = 'FPS: ' + (js.fps || 0);
+
+            if (js.top5) {
+                chart.data.labels = js.top5.map(x => x[0]);
+                chart.data.datasets[0].data = js.top5.map(x => x[1]);
+                chart.update();
+            }
+        }
+        setInterval(updateStats, 1000);
+    </script>
+</body>
+
+</html>
